@@ -5,16 +5,17 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Loader2, ArrowUpRight, ArrowDownLeft, Check, AlertCircle } from "lucide-react"
+import { Loader2, ArrowUpRight, ArrowDownLeft, Check, AlertCircle, Sparkles } from "lucide-react"
 import { useAccount } from "wagmi"
 import {
-  useApproveToken,
-  useRotationalDeposit,
-  useTargetContribute,
-  useTargetWithdraw,
-  useFlexibleDeposit,
-  useFlexibleWithdraw,
-} from "@/hooks/useBaseSafeContracts"
+  useUnifiedApproveToken,
+  useUnifiedRotationalDeposit,
+  useUnifiedTargetContribute,
+  useUnifiedTargetWithdraw,
+  useUnifiedFlexibleDeposit,
+  useUnifiedFlexibleWithdraw,
+  useAccountMode,
+} from "@/hooks/useUnifiedContracts"
 
 interface GroupActionsProps {
   groupId: string
@@ -30,6 +31,7 @@ export function GroupActions({
   tokenAddress,
 }: GroupActionsProps) {
   const { address } = useAccount()
+  const { isSmartAccountReady } = useAccountMode()
   const [depositAmount, setDepositAmount] = useState("")
   const [withdrawAmount, setWithdrawAmount] = useState("")
   const [isApproving, setIsApproving] = useState(false)
@@ -37,14 +39,14 @@ export function GroupActions({
   const [error, setError] = useState("")
 
   // Approval hook
-  const approveToken = useApproveToken(poolAddress, depositAmount)
+  const approveToken = useUnifiedApproveToken(poolAddress, depositAmount)
 
   // Pool-specific hooks
-  const rotationalDeposit = useRotationalDeposit(poolAddress)
-  const targetContribute = useTargetContribute(poolAddress, depositAmount)
-  const targetWithdraw = useTargetWithdraw(poolAddress)
-  const flexibleDeposit = useFlexibleDeposit(poolAddress, depositAmount)
-  const flexibleWithdraw = useFlexibleWithdraw(poolAddress, withdrawAmount)
+  const rotationalDeposit = useUnifiedRotationalDeposit(poolAddress)
+  const targetContribute = useUnifiedTargetContribute(poolAddress, depositAmount)
+  const targetWithdraw = useUnifiedTargetWithdraw(poolAddress)
+  const flexibleDeposit = useUnifiedFlexibleDeposit(poolAddress, depositAmount)
+  const flexibleWithdraw = useUnifiedFlexibleWithdraw(poolAddress, withdrawAmount)
 
   // Handle approval + transaction flow
   useEffect(() => {
@@ -123,6 +125,15 @@ export function GroupActions({
     <Card className="p-6">
       <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
 
+      {isSmartAccountReady && (
+        <div className="flex gap-2 p-3 rounded-lg bg-primary/10 text-primary border border-primary/20 mb-4">
+          <Sparkles className="h-5 w-5 flex-shrink-0" />
+          <p className="text-sm">
+            <strong>Gasless transactions enabled!</strong> No gas fees required for your actions.
+          </p>
+        </div>
+      )}
+
       {error && (
         <div className="flex gap-2 p-3 rounded-lg bg-destructive/10 text-destructive mb-4">
           <AlertCircle className="h-5 w-5 flex-shrink-0" />
@@ -155,6 +166,9 @@ export function GroupActions({
             {isTarget && "Contribute any amount toward the target goal."}
             {isFlexible &&
               "Deposit any amount (must meet minimum). Withdraw anytime."}
+            {isSmartAccountReady && (
+              <span className="text-primary font-semibold"> • Gas fees sponsored</span>
+            )}
           </p>
           <Button
             className="w-full bg-primary hover:bg-primary/90"
@@ -170,11 +184,13 @@ export function GroupActions({
               <>
                 <Check className="mr-2 h-4 w-4" />
                 {isRotational ? "Deposit" : isTarget ? "Contribute" : "Deposit"}
+                {isSmartAccountReady && " (Gasless)"}
               </>
             ) : (
               <>
                 <ArrowUpRight className="mr-2 h-4 w-4" />
                 {isRotational ? "Deposit" : isTarget ? "Contribute" : "Deposit"}
+                {isSmartAccountReady && " (Gasless)"}
               </>
             )}
           </Button>
@@ -199,6 +215,9 @@ export function GroupActions({
               {isTarget &&
                 "Withdraw after target reached or deadline passed."}
               {isFlexible && "Withdraw anytime. Exit fee will be deducted."}
+              {isSmartAccountReady && (
+                <span className="text-primary font-semibold"> • Gas fees sponsored</span>
+              )}
             </p>
             <Button
               variant="outline"
@@ -214,7 +233,7 @@ export function GroupActions({
               ) : (
                 <>
                   <ArrowDownLeft className="mr-2 h-4 w-4" />
-                  Withdraw
+                  Withdraw{isSmartAccountReady && " (Gasless)"}
                 </>
               )}
             </Button>
@@ -237,6 +256,11 @@ export function GroupActions({
           <p className="text-sm font-mono bg-muted/30 p-2 rounded break-all">
             {address || "Not connected"}
           </p>
+          {isSmartAccountReady && (
+            <p className="text-xs text-primary mt-2">
+              ✓ Smart wallet mode active
+            </p>
+          )}
         </div>
       </div>
     </Card>
